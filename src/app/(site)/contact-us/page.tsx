@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { PageHero } from "@/components/interior/PageHero";
 import { Container } from "@/components/ui/Container";
+import { CopyText } from "@/components/ui/CopyText";
 import { pageMetadata } from "@/lib/seo";
 import { pageImages, site } from "@/lib/site";
 
@@ -30,24 +31,14 @@ export default function ContactPage() {
           <div>
             <h2 className="font-display text-3xl text-cream">Visit the shop</h2>
             <p className="mt-4 text-base leading-relaxed text-parchment">
-              {site.visitNote} Phone{" "}
-              <a className="text-brass hover:text-cream" href={site.phone.href}>
-                {site.phone.display}
-              </a>{" "}
-              to arrange a time.
+              {site.visitNote}
             </p>
-            <address className="mt-4 space-y-3 text-base not-italic leading-relaxed text-parchment">
-              <p>
-                Phone{" "}
-                <a className="text-brass hover:text-cream" href={site.phone.href}>
-                  {site.phone.display}
-                </a>
+            <address className="mt-4 space-y-2 text-base not-italic leading-relaxed text-parchment">
+              <p className="flex flex-wrap items-center gap-x-2">
+                Phone <CopyText text={site.phone.display} label="phone number" />
               </p>
-              <p>
-                Email{" "}
-                <a className="text-brass hover:text-cream" href={site.email.href}>
-                  {site.email.display}
-                </a>
+              <p className="flex flex-wrap items-center gap-x-2">
+                Email <CopyText text={site.email.display} label="email address" />
               </p>
               <p>
                 {site.address.full}

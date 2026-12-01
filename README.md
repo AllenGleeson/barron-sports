@@ -84,6 +84,17 @@ Test cards: `4242 4242 4242 4242`, any future date, any CVC. `4000 0025 0000 315
 
 **Refunds:** refund online payments in the Stripe dashboard (**Payments → ⋯ → Refund**). The webhook marks the payment refunded on `/admin/payments` and, for a full refund, removes the learner's course access. Payments taken in the shop are marked refunded from the student's page in **Admin → Users**.
 
+## Contact form email (Resend)
+
+The contact form posts to `/api/contact/`, which emails the message through [Resend](https://resend.com) to the shop's Register365 mailbox (`CONTACT_INBOX` in `src/lib/contact/server.ts`). It is sent from `website@barronsports.ie` with the visitor as the reply-to, so replying from the inbox answers them. Until `RESEND_API_KEY` is set, the form says "The contact form isn't set up yet".
+
+**Testing locally first:** run `npm run dev` without `RESEND_API_KEY`. The contact page opens at http://localhost:3000/contact-us/ (still hidden on the live site), and each message is saved to `documents/contact-outbox/` instead of being sent: open the `.html` file to see the email. `npm run contact:test` sends a set of realistic sample enquiries.
+
+1. In Vercel, **Marketplace → Resend → Install**, connected to this project. It adds `RESEND_API_KEY` (copy it into `.env.local` to test locally).
+2. In Resend, **Domains → Add domain** `barronsports.ie` (region Ireland, `eu-west-1`). Add the DNS records it lists in the Register365 DNS settings: they are on the `send` and `resend._domainkey` sub-names, so the existing mailbox (MX, SPF on the bare domain) is untouched. Wait for **Verified**.
+3. Redeploy, send a test message from `/contact-us`, and check it arrives (look in spam the first time).
+4. Turn the page back on with `SHOW_CONTACT_PAGE = true` in `src/lib/features.ts`.
+
 ## Admin accounts
 
 Admins sign in at `/admin` with an email and password from Supabase Auth.

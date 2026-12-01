@@ -3,52 +3,116 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ActionButton } from "@/components/ui/Button";
 import { fieldClass, fieldLabelClass } from "@/components/ui/styles";
-import { site } from "@/lib/site";
+import { CONTACT_LIMITS } from "@/lib/contact/validation";
+import { SHOW_COURSE, site } from "@/lib/site";
 
 const SUBJECTS = [
+  "General enquiry",
   "Product",
   "Brand",
   "Special offer",
   "Repair or service",
-  "Firearms course",
+  ...(SHOW_COURSE ? ["Firearms course"] : []),
   "Stock or availability",
-] as const;
+];
 
+type SendState =
+  | { status: "idle" }
+  | { status: "sending" }
+  | { status: "sent" }
+  | { status: "error"; message: string };
 
 export function ContactForm() {
-  const [sent, setSent] = useState(false);
+  const [state, setState] = useState<SendState>({ status: "idle" });
   const [subjectError, setSubjectError] = useState(false);
+  const [formKey, setFormKey] = useState(0);
+  const [messageLength, setMessageLength] = useState(0);
+  // When the visitor first touched the form; the server rejects instant (bot) submissions.
+  const startedAt = useRef(0);
+
+  if (state.status === "sent") {
+    return (
+      <div className="border border-line bg-moss p-5" role="status">
+        <h2 className="font-display text-2xl text-cream">Thanks, your message has been sent</h2>
+        <p className="mt-3 text-base text-parchment">
+          We&rsquo;ll reply by email as soon as we can. For anything urgent, call{" "}
+          {site.phone.display}.
+        </p>
+        <ActionButton
+          variant="ghost"
+          size="sm"
+          className="mt-4"
+          onClick={() => {
+            startedAt.current = 0;
+            setMessageLength(0);
+            setFormKey((key) => key + 1);
+            setState({ status: "idle" });
+          }}
+        >
+          Send another message
+        </ActionButton>
+      </div>
+    );
+  }
 
   return (
     <form
+      key={formKey}
       className="border border-line bg-moss p-5"
-      onSubmit={(event) => {
+      onFocusCapture={() => {
+        if (!startedAt.current) startedAt.current = Date.now();
+      }}
+      onSubmit={async (event) => {
         event.preventDefault();
-        const form = event.currentTarget;
-        const data = new FormData(form);
-        const name = String(data.get("name") ?? "");
-        const email = String(data.get("email") ?? "");
-        const topic = String(data.get("subject") ?? "").trim();
-        const message = String(data.get("message") ?? "");
-
-        if (!topic) {
+        const data = new FormData(event.currentTarget);
+        const subject = String(data.get("subject") ?? "").trim();
+        if (!subject) {
           setSubjectError(true);
           return;
         }
-
         setSubjectError(false);
-        const subject = encodeURIComponent(`${topic} enquiry from ${name}`);
-        const body = encodeURIComponent(`${message}\n\n${name}\n${email}`);
-        // site.email.href is an absolute mailto: link, so the base path doesn't apply.
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign(`${site.email.href}?subject=${subject}&body=${body}`);
-        setSent(true);
+        setState({ status: "sending" });
+
+        try {
+          const response = await fetch("/api/contact/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: data.get("name"),
+              email: data.get("email"),
+              subject,
+              message: data.get("message"),
+              website: data.get("website"),
+              startedAt: startedAt.current,
+            }),
+          });
+          const result = (await response.json().catch(() => ({}))) as { error?: string };
+          if (!response.ok) {
+            setState({
+              status: "error",
+              message: result.error ?? "We couldn't send your message. Please try again or call us.",
+            });
+            return;
+          }
+          setState({ status: "sent" });
+        } catch {
+          setState({
+            status: "error",
+            message: "We couldn't reach the server. Check your connection and try again.",
+          });
+        }
       }}
     >
       <div className="grid gap-4">
         <label className="block">
           <span className={fieldLabelClass}>Name</span>
-          <input name="name" required autoComplete="name" className={fieldClass} />
+          <input
+            name="name"
+            required
+            maxLength={CONTACT_LIMITS.name}
+            autoComplete="name"
+            className={fieldClass}
+          />
         </label>
         <label className="block">
           <span className={fieldLabelClass}>Email</span>
@@ -56,22 +120,45 @@ export function ContactForm() {
             name="email"
             type="email"
             required
+            maxLength={CONTACT_LIMITS.email}
             autoComplete="email"
             className={fieldClass}
           />
         </label>
+        {/* Hidden from people; bots that fill it in are ignored. */}
+        <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+          <label>
+            Website
+            <input name="website" type="text" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
         <SubjectSearch error={subjectError} onChange={() => setSubjectError(false)} />
         <label className="block">
           <span className={fieldLabelClass}>Message</span>
-          <textarea name="message" required rows={6} className={`${fieldClass} resize-y`} />
+          <textarea
+            name="message"
+            required
+            rows={6}
+            maxLength={CONTACT_LIMITS.message}
+            onChange={(event) => setMessageLength(event.target.value.length)}
+            className={`${fieldClass} resize-y`}
+          />
+          <span
+            className={`mt-1 block text-right text-xs ${
+              messageLength >= CONTACT_LIMITS.message * 0.9 ? "text-brass" : "text-stone"
+            }`}
+            aria-live="polite"
+          >
+            {messageLength} / {CONTACT_LIMITS.message}
+          </span>
         </label>
       </div>
-      <ActionButton type="submit" className="mt-4">
-        Send message
+      <ActionButton type="submit" className="mt-4" disabled={state.status === "sending"}>
+        {state.status === "sending" ? "Sending…" : "Send message"}
       </ActionButton>
-      {sent ? (
-        <p className="mt-4 text-sm text-parchment" role="status">
-          Your email application should open with the message ready to send.
+      {state.status === "error" ? (
+        <p className="mt-4 text-sm text-brass" role="alert">
+          {state.message}
         </p>
       ) : null}
     </form>
@@ -113,7 +200,9 @@ function SubjectSearch({ error, onChange }: { error: boolean; onChange: () => vo
   const toggle = (next: string) => {
     onChange();
     if (checked === next) {
+      // Unticking clears the search so every subject shows again.
       setChecked(null);
+      setQuery("");
       return;
     }
     setChecked(next);
@@ -136,6 +225,7 @@ function SubjectSearch({ error, onChange }: { error: boolean; onChange: () => vo
           aria-invalid={error || undefined}
           placeholder="Search subjects or type your own"
           value={query}
+          maxLength={CONTACT_LIMITS.subject}
           autoComplete="off"
           onFocus={() => setOpen(true)}
           onMouseDown={() => setOpen(true)}

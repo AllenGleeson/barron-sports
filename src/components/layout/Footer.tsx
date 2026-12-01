@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { Container } from "@/components/ui/Container";
+import { CopyText } from "@/components/ui/CopyText";
 import { categories, footerNav, site } from "@/lib/site";
 
 export function Footer() {
@@ -57,8 +58,12 @@ export function Footer() {
             Contact
           </h2>
           <address className="mt-5 space-y-3 text-sm not-italic leading-relaxed text-parchment">
-            <p>{site.phone.display}</p>
-            <p>{site.email.display}</p>
+            <p>
+              <CopyText text={site.phone.display} label="phone number" />
+            </p>
+            <p>
+              <CopyText text={site.email.display} label="email address" />
+            </p>
             <p>
               {site.address.lines.join(", ")}
               <br />

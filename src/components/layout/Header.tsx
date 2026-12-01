@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { CoverImage } from "@/components/media/CoverImage";
 import { Container } from "@/components/ui/Container";
+import { CopyText } from "@/components/ui/CopyText";
 import { useHydrated } from "@/lib/useBrowserStorage";
 import { categories, primaryNav, site } from "@/lib/site";
 
@@ -138,9 +139,7 @@ export function Header() {
         <Container className="flex items-center justify-between py-2">
           <p>{site.address.full}</p>
           <p className="flex items-center gap-6">
-            <a href={site.phone.href} className="hover:text-brass">
-              {site.phone.display}
-            </a>
+            <CopyText text={site.phone.display} label="phone number" />
             <span>Mon–Fri 10:00–18:30 · Sat 10:00–12:30</span>
             <span>Please call before visiting</span>
           </p>
@@ -288,9 +287,7 @@ export function Header() {
               </li>
             ))}
           </ul>
-          <a href={site.phone.href} className="mt-6 block text-sm text-stone">
-            {site.phone.display}
-          </a>
+          <CopyText text={site.phone.display} label="phone number" className="mt-6 text-sm" />
         </nav>
       </div>
     </header>

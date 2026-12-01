@@ -18,6 +18,7 @@ Website for Barron Sports, a shooting and outdoor equipment shop in Ennis, Co. C
 - `npm run build` — production build (what Vercel runs)
 - `npm run preview` — production build, then serve it on http://localhost:3000
 - `npm run lint` — ESLint (no test suite exists)
+- `npm run contact:test` — sends sample enquiries to the contact API on the dev server. Under `npm run dev` without `RESEND_API_KEY` nothing is emailed: each email is saved to `documents/contact-outbox/` (.html + .txt). The email layout is `src/lib/contact/email.ts`.
 - `npm run import-stock` — regenerates `src/data/firearm-stock.ts` from `documents/products/Stock.xlsx` (Python 3). Don't hand-edit the generated file.
 
 ## Hosting (read before adding features)
@@ -25,7 +26,7 @@ Website for Barron Sports, a shooting and outdoor equipment shop in Ennis, Co. C
 - Deployed on **Vercel** from GitHub: every push to `main` deploys production, other branches get preview URLs. No `vercel.json`; Vercel detects Next.js. Setup steps are in `README.md`.
 - Environment variables live in the Vercel project settings (locally in `.env.local`); env files are gitignored. The site uses `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the Supabase integration also adds `SUPABASE_SECRET_KEY` (server only) and Postgres connection strings. `NEXT_PUBLIC_` values are public (built into the browser bundle); server secrets must not use that prefix. Changing a variable needs a redeploy.
 - **Supabase** (project `supabase-barron-sports`, Dublin) was added through the Vercel Marketplace, which manages its keys in Vercel. Vercel Functions run in `dub1`, next to the database. Use the publishable/secret keys, not the legacy anon/service-role ones.
-- All pages are static (prerendered at build time). Server code is limited to the Route Handlers in `src/app/api/`: course payments (`course/checkout`, `course/checkout/status`, `stripe/webhook`), course progress and quizzes (`course/progress`, `course/quiz`), and admin user and payment management (`admin/users`, `admin/payments`). They use `src/lib/supabase/server.ts` and `src/lib/stripe/server.ts`, which import `server-only`. API URLs end in `/` too (trailing slash). `products/[slug]` uses `generateStaticParams` with `dynamicParams = false`, so unknown slugs 404.
+- All pages are static (prerendered at build time). Server code is limited to the Route Handlers in `src/app/api/`: course payments (`course/checkout`, `course/checkout/status`, `stripe/webhook`), course progress and quizzes (`course/progress`, `course/quiz`), admin user and payment management (`admin/users`, `admin/payments`), and the contact form (`contact`, sends email through Resend). They use `src/lib/supabase/server.ts` and `src/lib/stripe/server.ts`, which import `server-only`. API URLs end in `/` too (trailing slash). `products/[slug]` uses `generateStaticParams` with `dynamicParams = false`, so unknown slugs 404.
 - Stripe env vars: `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (test keys until launch). Setup steps are in `README.md`.
 - Images are `unoptimized` because admin users can enter any image URL. `images.remotePatterns` still lists the known hosts; add new ones there.
 - `trailingSlash: true`: URLs end in `/` (Next redirects the bare form). Internal `href`s are written without the slash (`/products/dogtrace`).
@@ -60,7 +61,7 @@ Admin content lives in **Supabase**. The browser talks to Supabase directly, and
 - **Payments:** each Checkout Session is one payment row. Access is given once Stripe reports it paid for the full `courseEnrolmentOffer` price. The webhook also handles `charge.refunded` (a full refund marks the payment refunded and revokes access) and expired/failed sessions. Online refunds are made in the Stripe dashboard, not the admin.
 - **Quizzes are graded on the server.** Correct answers and explanations live in `src/lib/course/quizAnswers.ts` (`server-only`), not in `curriculum.ts`, which ships to the browser. A new question needs an entry in both. The server also enforces lesson order (unless `COURSE_UNLOCK_ALL`).
 - **The record is locked:** `certificate_name` is copied from the learner's name when they pay (from the Checkout Session metadata, or by the admin for shop/free), and the record always uses it (learners can edit their name only before paying). `completed_at` is set once by the server when the last quiz is passed; after that the course shows as finished on every device and can't be retaken. There is no learner-facing reset.
-- The contact form does not send anything to a server.
+- The contact form posts to `/api/contact/`, which emails the shop through Resend (`src/lib/contact/server.ts`, `RESEND_API_KEY`; setup in `README.md`). The recipient stays server side. Spam checks: a hidden `website` field, a minimum fill time and a per-IP limit. Field limits live in `src/lib/contact/validation.ts`, shared by form and route.
 
 ## Styling
 
