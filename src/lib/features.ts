@@ -14,7 +14,7 @@ export const SHOW_COURSE = false;
 
 /**
  * Shows the contact page in the nav and the "Contact" / "Ask about…" buttons.
- * Off until the contact form can send email; while false, /contact-us
- * redirects to the home page.
+ * While false, /contact-us redirects to the home page (it still opens under
+ * `npm run dev` and on Vercel previews, for testing).
  */
-export const SHOW_CONTACT_PAGE = false;
+export const SHOW_CONTACT_PAGE = true;
