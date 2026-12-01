@@ -2,8 +2,11 @@ import type { NextConfig } from "next";
 import { SHOW_CONTACT_PAGE, SHOW_COURSE } from "./src/lib/features";
 
 // Under `npm run dev` the hidden pages stay reachable by URL so they can be tested
-// (their nav links stay hidden). Builds, previews and production always redirect.
+// (their nav links stay hidden). Local builds and production always redirect.
 const IS_DEV = process.env.NODE_ENV === "development";
+// Vercel preview deployments (branches other than main) also keep the contact page
+// reachable, so a real email can be sent through Resend before it goes live.
+const IS_PREVIEW = process.env.VERCEL_ENV === "preview";
 
 const nextConfig: NextConfig = {
   trailingSlash: true,
@@ -11,7 +14,7 @@ const nextConfig: NextConfig = {
     return [
       // Hidden features send visitors to the home page. Temporary (307), so
       // browsers and Google don't remember it once the page goes live.
-      ...(SHOW_CONTACT_PAGE || IS_DEV ? [] : [{ source: "/contact-us", destination: "/", permanent: false }]),
+      ...(SHOW_CONTACT_PAGE || IS_DEV || IS_PREVIEW ? [] : [{ source: "/contact-us", destination: "/", permanent: false }]),
       ...(SHOW_COURSE
         ? []
         : [

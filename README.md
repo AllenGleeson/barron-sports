@@ -90,6 +90,8 @@ The contact form posts to `/api/contact/`, which emails the message through [Res
 
 **Testing locally first:** run `npm run dev` without `RESEND_API_KEY`. The contact page opens at http://localhost:3000/contact-us/ (still hidden on the live site), and each message is saved to `documents/contact-outbox/` instead of being sent: open the `.html` file to see the email. `npm run contact:test` sends a set of realistic sample enquiries.
 
+**Testing a real send:** while the page is switched off, it still opens on Vercel preview deployments (any branch other than `main`), which have `RESEND_API_KEY`. Push to a branch, open `/contact-us/` on its preview URL and send a message: it really goes to the shop inbox.
+
 1. In Vercel, **Marketplace → Resend → Install**, connected to this project. It adds `RESEND_API_KEY` (copy it into `.env.local` to test locally).
 2. In Resend, **Domains → Add domain** `barronsports.ie` (region Ireland, `eu-west-1`). Add the DNS records it lists in the Register365 DNS settings: they are on the `send` and `resend._domainkey` sub-names, so the existing mailbox (MX, SPF on the bare domain) is untouched. Wait for **Verified**.
 3. Redeploy, send a test message from `/contact-us`, and check it arrives (look in spam the first time).
